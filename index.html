@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#185FA5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bodegas">
+  <title>Mis Bodegas</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    :root{
+      --bg:#1a1a1a;--bg2:#242424;--card:#2a2a2a;--inp:#2e2e2e;
+      --border:#3a3a3a;--txt:#f0f0f0;--txt2:#9ca3af;--txt3:#6b7280;
+      --accent:#185FA5;--accent2:#4a9ede;--orange:#D85A30;--danger:#E24B4A;
+      --r:10px;--r2:14px;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--txt);}
+    input,button{font-family:var(--font);}
+    input{background:var(--inp);border:0.5px solid var(--border);padding:9px 12px;color:var(--txt);outline:none;border-radius:var(--r);}
+    input:focus{border-color:var(--accent);}
+    .screen{display:none;height:100vh;overflow-y:auto;}
+    .screen.active{display:block;}
+    .topbar{padding:14px 16px 10px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);z-index:10;}
+    .topbar h1{font-size:17px;font-weight:500;flex:1;}
+    .back-btn{background:none;border:none;cursor:pointer;color:var(--txt2);font-size:20px;padding:4px;display:flex;align-items:center;}
+    .bottomnav{position:sticky;bottom:0;background:var(--bg);border-top:0.5px solid var(--border);display:grid;grid-template-columns:1fr 1fr;z-index:10;}
+    .bnav-btn{background:none;border:none;cursor:pointer;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--txt2);}
+    .bnav-btn.active{color:var(--accent2);}
+    .bnav-btn i{font-size:22px;}
+    .group-card{margin:10px 16px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r2);padding:16px;cursor:pointer;transition:background .12s;}
+    .group-card:active{background:#323232;}
+    .group-card h2{font-size:15px;font-weight:500;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+    .group-card p{font-size:12px;color:var(--txt2);}
+    .group-stats{display:flex;gap:10px;margin-top:10px;}
+    .gstat{background:var(--bg2);border-radius:var(--r);padding:8px 12px;flex:1;}
+    .gstat .gl{font-size:11px;color:var(--txt2);margin-bottom:2px;}
+    .gstat .gv{font-size:18px;font-weight:500;}
+    .bodega-item{margin:10px 16px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .12s;}
+    .bodega-item:active{background:#323232;}
+    .bodega-item h3{font-size:14px;font-weight:500;}
+    .bodega-item p{font-size:12px;color:var(--txt2);margin-top:2px;}
+    .detalle-btn{background:var(--accent);color:#fff;border:none;border-radius:var(--r);padding:8px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;}
+    .legend{display:flex;align-items:center;gap:6px;padding:4px 12px 6px;font-size:11px;color:var(--txt2);}
+    .legend-dot{width:12px;height:8px;border-radius:2px;border:1.5px solid var(--orange);flex-shrink:0;}
+
+    /* MAPA */
+    .bodega-map-wrap{padding:12px;}
+    .bodega-map{position:relative;background:#111;border:2px solid #555;border-radius:8px;width:100%;}
+    .entrada{position:absolute;background:#c0392b;border-radius:2px;z-index:2;}
+
+    /* Banda vertical (columnas) */
+    .map-banda{background:var(--card);border:0.5px solid var(--border);border-radius:6px;padding:5px 6px;cursor:pointer;min-height:44px;transition:background .12s;position:relative;}
+    .map-banda:active{background:#323232;}
+    .map-banda.mixta{border:1.5px solid var(--orange);}
+    .map-banda .mb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;}
+    .map-banda .mb-num{font-size:10px;color:var(--txt3);}
+    .map-banda .mb-del{background:none;border:none;cursor:pointer;color:var(--txt3);font-size:13px;padding:2px 4px;line-height:1;flex-shrink:0;}
+    .map-banda .mb-del:active{color:var(--danger);}
+    .map-banda .mb-content{font-size:10px;color:var(--txt);}
+    .map-banda .mb-total{font-size:9px;color:var(--txt2);margin-top:2px;}
+
+    /* Banda horizontal (fila superior Bodega B) — más alta para mejor toque */
+    .map-banda-h{background:var(--card);border:0.5px solid var(--border);border-radius:6px;padding:6px 8px;cursor:pointer;min-height:70px;min-width:70px;transition:background .12s;position:relative;display:flex;flex-direction:column;justify-content:space-between;}
+    .map-banda-h:active{background:#323232;}
+    .map-banda-h.mixta{border:1.5px solid var(--orange);}
+    .map-banda-h .mb-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;}
+    .map-banda-h .mb-num{font-size:10px;color:var(--txt3);}
+    .map-banda-h .mb-del{background:none;border:none;cursor:pointer;color:var(--txt3);font-size:16px;padding:2px 4px;line-height:1;flex-shrink:0;}
+    .map-banda-h .mb-del:active{color:var(--danger);}
+    .map-banda-h .mb-content{font-size:10px;color:var(--txt);flex:1;}
+    .map-banda-h .mb-total{font-size:9px;color:var(--txt2);margin-top:2px;}
+
+    .map-add{background:transparent;border:0.5px dashed #444;border-radius:6px;padding:8px 4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--accent2);font-size:11px;gap:3px;transition:background .12s;}
+    .map-add:active{background:#222;}
+    .map-add-h{background:transparent;border:0.5px dashed #444;border-radius:6px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--accent2);font-size:11px;gap:3px;transition:background .12s;min-height:70px;min-width:44px;}
+    .map-add-h:active{background:#222;}
+
+    .map-fixed{background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;padding:6px 8px;cursor:pointer;}
+    .map-fixed.pasillo{border:2px solid var(--orange);background:#2a1f1a;}
+    .map-fixed-title{font-size:10px;font-weight:500;color:var(--txt2);margin-bottom:3px;}
+    .map-fixed.pasillo .map-fixed-title{color:#e8956d;}
+
+    /* Modal */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;align-items:flex-end;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px 36px;width:100%;border-top:0.5px solid var(--border);max-height:90vh;overflow-y:auto;}
+    .modal h2{font-size:15px;font-weight:500;margin-bottom:14px;}
+    .modal label{font-size:12px;color:var(--txt2);display:block;margin-bottom:3px;}
+    .modal input{width:100%;margin-bottom:12px;}
+    .tipo-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;}
+    .lote-row{margin-bottom:12px;}
+    .tipo-btn{border:0.5px solid var(--border);border-radius:var(--r);background:var(--bg2);padding:10px 4px;font-size:13px;cursor:pointer;color:var(--txt2);text-align:center;}
+    .tipo-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+    .inp-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;}
+    .code-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:140px;overflow-y:auto;}
+    .code-row{display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:var(--r);padding:7px 10px;}
+    .cr-code{font-size:13px;font-weight:500;flex:1;}
+    .cr-qty{font-size:12px;color:var(--txt2);}
+    .cr-del{background:none;border:none;cursor:pointer;color:var(--txt2);font-size:20px;padding:0 2px;line-height:1;}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .btn-cancel{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:13px;font-size:14px;cursor:pointer;color:var(--txt);}
+    .btn-save{background:var(--accent);border:none;border-radius:var(--r);padding:13px;font-size:14px;cursor:pointer;color:#fff;font-weight:500;}
+    .confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;align-items:center;justify-content:center;}
+    .confirm-overlay.open{display:flex;}
+    .confirm-box{background:var(--card);border-radius:var(--r2);padding:24px 20px;width:280px;text-align:center;border:0.5px solid var(--border);}
+    .confirm-box p{font-size:14px;margin-bottom:18px;line-height:1.5;}
+    .confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .btn-no{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:11px;font-size:14px;cursor:pointer;color:var(--txt);}
+    .btn-si{background:var(--danger);border:none;border-radius:var(--r);padding:11px;font-size:14px;cursor:pointer;color:#fff;font-weight:500;}
+    .detalle-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:25;align-items:flex-end;}
+    .detalle-overlay.open{display:flex;}
+    .detalle-modal{background:var(--card);border-radius:16px 16px 0 0;padding:20px 16px 36px;width:100%;max-height:80vh;overflow-y:auto;border-top:0.5px solid var(--border);}
+    .detalle-modal h2{font-size:15px;font-weight:500;margin-bottom:14px;}
+    .detalle-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border);}
+    .detalle-item .dc{font-size:13px;font-weight:500;}
+    .detalle-item .dv{font-size:12px;text-align:right;}
+    .detalle-item .dv span{display:block;font-weight:500;}
+    .search-wrap{padding:12px 16px 8px;}
+    .search-wrap input{width:100%;}
+    .filters{display:flex;gap:8px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none;}
+    .filters::-webkit-scrollbar{display:none;}
+    .filter-btn{border:0.5px solid var(--border);border-radius:20px;background:transparent;padding:5px 12px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--txt2);}
+    .filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+    .total-row{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:0.5px solid var(--border);}
+    .total-row .tcode{font-size:14px;font-weight:500;}
+    .total-row .tvals{font-size:12px;text-align:right;}
+    .total-row .tvals span{display:block;font-weight:500;}
+    .empty-state{text-align:center;padding:40px 20px;color:var(--txt2);font-size:14px;}
+  </style>
+</head>
+<body>
+<div id="app-root">
+
+<div class="screen active" id="screen-inicio">
+  <div class="topbar"><h1><i class="ti ti-building-warehouse" style="font-size:18px;margin-right:6px;vertical-align:-2px;color:var(--accent2);"></i>Mis Bodegas</h1></div>
+  <div id="group-list"></div>
+  <div class="bottomnav">
+    <button class="bnav-btn active" onclick="goInicio()"><i class="ti ti-home"></i>Inicio</button>
+    <button class="bnav-btn" onclick="goTotales()"><i class="ti ti-chart-bar"></i>Totales</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-grupo">
+  <div class="topbar">
+    <button class="back-btn" onclick="goInicio()"><i class="ti ti-arrow-left"></i></button>
+    <h1 id="grupo-title"></h1>
+  </div>
+  <div id="bodega-list"></div>
+  <div class="bottomnav">
+    <button class="bnav-btn" onclick="goInicio()"><i class="ti ti-home"></i>Inicio</button>
+    <button class="bnav-btn" onclick="goTotales()"><i class="ti ti-chart-bar"></i>Totales</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-bodega">
+  <div class="topbar">
+    <button class="back-btn" onclick="goGrupo(currentGroup)"><i class="ti ti-arrow-left"></i></button>
+    <h1 id="bodega-title"></h1>
+    <button class="detalle-btn" onclick="openDetalle()"><i class="ti ti-list" style="font-size:14px;"></i> Detalle</button>
+  </div>
+  <div class="legend">
+    <div class="legend-dot"></div><span>Banda mixta</span>
+    <span style="margin-left:12px;display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:12px;height:4px;background:#c0392b;border-radius:2px;"></span>Entrada</span>
+  </div>
+  <div id="bodega-content" style="padding-bottom:80px;"></div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h2 id="modal-title">Banda</h2>
+      <div class="code-list" id="code-list"></div>
+      <label>Tipo</label>
+      <div class="tipo-row">
+        <button class="tipo-btn active" onclick="setTipo('unidades',this)"><i class="ti ti-box"></i> Unidades</button>
+        <button class="tipo-btn" onclick="setTipo('kg',this)"><i class="ti ti-weight"></i> Kg</button>
+        <button class="tipo-btn" onclick="setTipo('litros',this)"><i class="ti ti-droplet"></i> Litros</button>
+      </div>
+      <div class="inp-row">
+        <div><label>Código</label><input type="text" id="inp-code" placeholder="Ej: 1507505"></div>
+        <div><label id="qty-label">Pallets × unidades</label><input type="text" id="inp-qty" placeholder="Ej: 20x750"></div>
+      </div>
+      <div class="lote-row">
+        <label>Lote <span style="color:var(--txt3);font-size:11px;">(opcional)</span></label>
+        <input type="text" id="inp-lote" placeholder="Ej: L240815" style="width:100%;">
+      </div>
+      <div class="btn-row">
+        <button class="btn-cancel" onclick="closeModal()">Cerrar</button>
+        <button class="btn-save" onclick="addAndSave()">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-box">
+      <p>¿Eliminar esta banda?</p>
+      <div class="confirm-btns">
+        <button class="btn-no" onclick="closeConfirm()">No</button>
+        <button class="btn-si" onclick="confirmDelete()">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="detalle-overlay" id="detalle-overlay">
+    <div class="detalle-modal">
+      <h2 id="detalle-title">Detalle</h2>
+      <div id="detalle-content"></div>
+      <button class="btn-cancel" style="width:100%;margin-top:14px;" onclick="closeDetalle()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-totales">
+  <div class="topbar"><h1>Totales globales</h1></div>
+  <div class="search-wrap"><input type="text" id="total-search" placeholder="🔍  Buscar código..." oninput="renderTotales()"></div>
+  <div class="filters" id="total-filters"></div>
+  <div id="totales-list"></div>
+  <div class="bottomnav">
+    <button class="bnav-btn" onclick="goInicio()"><i class="ti ti-home"></i>Inicio</button>
+    <button class="bnav-btn active" onclick="goTotales()"><i class="ti ti-chart-bar"></i>Totales</button>
+  </div>
+</div>
+
+</div>
+<script>
+const grupos=[
+  {id:'norte',name:'Bodegas Norte',icon:'ti-map-pin',bodegas:['b5','b6','b7']},
+  {id:'centrales',name:'Bodegas Centrales',icon:'ti-building',bodegas:['b2','b3']},
+  {id:'cordillera',name:'Bodegas Cordillera',icon:'ti-mountain',bodegas:['bA','bB']}
+];
+const bodegaNames={b5:'Bodega 5',b6:'Bodega 6',b7:'Bodega 7',b2:'Bodega 2',b3:'Bodega 3',bA:'Bodega A',bB:'Bodega B'};
+
+function loadState(){try{const s=localStorage.getItem('bodega-state-v2');if(s)return JSON.parse(s);}catch(e){}return null;}
+function saveState(){try{localStorage.setItem('bodega-state-v2',JSON.stringify(state));}catch(e){}}
+const defaultState=()=>({
+  b5:{cols:[[],[]],fixedBoxes:{}},b6:{cols:[[],[]],fixedBoxes:{}},
+  b7:{cols:[[],[]],fixedBoxes:{matprueba:[]}},
+  b2:{cols:[[]],fixedBoxes:{ropa:[],pasillo1:[],pasillo2:[],pasillo3:[],cuadro1:[],cuadro2:[],alérgenos:[]}},
+  b3:{cols:[[],[],[],[]],fixedBoxes:{}},bA:{cols:[[],[]],fixedBoxes:{pasillo:[]}},
+  bB:{cols:[[],[],[]],fixedBoxes:{pasillo1:[],pasillo2:[]}}
+});
+const state=loadState()||defaultState();
+// Migrate B2: ensure all new fixedBoxes keys exist
+['ropa','pasillo1','pasillo2','pasillo3','cuadro1','cuadro2','alérgenos'].forEach(k=>{if(!state.b2.fixedBoxes[k])state.b2.fixedBoxes[k]=[];});
+if(!state.b2.cols||!state.b2.cols[0])state.b2.cols=[[]];
+let currentGroup=null,currentBodega=null,editing=null,currentTipo='unidades',activeFilter='all',pendingDelete=null;
+
+function parseDecimal(str){
+  if(!str)return 0;const s=str.trim();
+  if(s.match(/\d+\.\d{3},\d+/))return parseFloat(s.replace(/\./g,'').replace(',','.'));
+  if(s.includes(','))return parseFloat(s.replace(',','.'));
+  return parseFloat(s)||0;
+}
+function parseFormato(qty){
+  const s=qty.replace(/\s/g,'');
+  const m=s.match(/^(\d+)[x×*](\d+)$/i);
+  if(m)return{pallets:parseInt(m[1]),unidades:parseInt(m[1])*parseInt(m[2])};
+  const n=parseInt(s);if(!isNaN(n)&&n>0)return{pallets:1,unidades:n};return null;
+}
+function fmtKg(n){return n%1===0?n.toLocaleString('es-CL'):n.toLocaleString('es-CL',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtNum(n){return Math.round(n).toLocaleString('es-CL');}
+function calcTotals(codes){
+  let pallets=0,unidades=0,kg=0,litros=0;
+  (codes||[]).forEach(c=>{
+    if(c.tipo==='unidades'){const f=parseFormato(c.qty);if(f){pallets+=f.pallets;unidades+=f.unidades;}}
+    else if(c.tipo==='litros'){pallets+=1;litros+=parseDecimal(c.qty);}
+    else{pallets+=1;kg+=parseDecimal(c.qty);}
+  });
+  return{pallets,unidades,kg,litros};
+}
+function qtyDisplay(c){
+  let s='';
+  if(c.tipo==='kg')s=fmtKg(parseDecimal(c.qty))+' kg';
+  else if(c.tipo==='litros')s=fmtKg(parseDecimal(c.qty))+' L';
+  else s=c.qty;
+  if(c.lote)s+=' <span style="color:var(--txt3);font-size:9px;">L:'+c.lote+'</span>';
+  return s;
+}
+
+// Banda vertical
+function makeBanda(codes,label,onEdit,onDel){
+  const mixta=(codes||[]).length>1;
+  const{pallets,kg}=calcTotals(codes||[]);
+  const div=document.createElement('div');
+  div.className='map-banda'+(mixta?' mixta':'');
+  const top=document.createElement('div');top.className='mb-top';
+  const num=document.createElement('span');num.className='mb-num';num.textContent=label;
+  const del=document.createElement('button');del.className='mb-del';del.innerHTML='<i class="ti ti-trash"></i>';
+  del.onclick=(e)=>{e.stopPropagation();onDel();};
+  top.appendChild(num);top.appendChild(del);div.appendChild(top);
+  const content=document.createElement('div');content.className='mb-content';
+  if(!codes||codes.length===0)content.innerHTML='<span style="color:#555;font-style:italic;">vacía</span>';
+  else codes.forEach(c=>{const r=document.createElement('div');r.style.cssText='display:flex;justify-content:space-between;';r.innerHTML=`<span style="color:var(--txt2);font-size:9px;">${c.code}</span><span>${qtyDisplay(c)}</span>`;content.appendChild(r);});
+  div.appendChild(content);
+  if(pallets>0||kg>0){const tot=document.createElement('div');tot.className='mb-total';let t='';if(pallets>0)t+=`${fmtNum(pallets)}p `;if(kg>0)t+=`${fmtKg(kg)}kg`;tot.textContent=t.trim();div.appendChild(tot);}
+  div.onclick=onEdit;return div;
+}
+
+// Banda horizontal (más grande, botón borrar separado)
+function makeBandaH(codes,label,onEdit,onDel){
+  const mixta=(codes||[]).length>1;
+  const{pallets,kg}=calcTotals(codes||[]);
+  const div=document.createElement('div');
+  div.className='map-banda-h'+(mixta?' mixta':'');
+  const top=document.createElement('div');top.className='mb-top';
+  const num=document.createElement('span');num.className='mb-num';num.textContent=label;
+  const del=document.createElement('button');del.className='mb-del';del.innerHTML='<i class="ti ti-trash"></i>';
+  del.onclick=(e)=>{e.stopPropagation();onDel();};
+  top.appendChild(num);top.appendChild(del);div.appendChild(top);
+  const content=document.createElement('div');content.className='mb-content';
+  if(!codes||codes.length===0)content.innerHTML='<span style="color:#555;font-style:italic;font-size:9px;">vacía</span>';
+  else codes.forEach(c=>{const r=document.createElement('div');r.innerHTML=`<span style="color:var(--txt2);font-size:9px;">${c.code}</span><br><span style="font-size:10px;">${qtyDisplay(c)}</span>`;content.appendChild(r);});
+  div.appendChild(content);
+  if(pallets>0||kg>0){const tot=document.createElement('div');tot.className='mb-total';let t='';if(pallets>0)t+=`${fmtNum(pallets)}p `;if(kg>0)t+=`${fmtKg(kg)}kg`;tot.textContent=t.trim();div.appendChild(tot);}
+  div.onclick=onEdit;return div;
+}
+
+function makeAddBtn(onclick){
+  const btn=document.createElement('button');btn.className='map-add';
+  btn.innerHTML='<i class="ti ti-plus" style="font-size:13px;"></i>';
+  btn.onclick=onclick;return btn;
+}
+function makeAddBtnH(onclick){
+  const btn=document.createElement('button');btn.className='map-add-h';
+  btn.innerHTML='<i class="ti ti-plus" style="font-size:13px;"></i>';
+  btn.onclick=onclick;return btn;
+}
+
+// Columna vertical que se expande
+function makeCol(st, colIdx, labelFn){
+  const col=document.createElement('div');
+  col.style.cssText='display:flex;flex-direction:column;gap:4px;';
+  col.appendChild(makeAddBtn(()=>{st.cols[colIdx].unshift([]);saveState();renderBodega();}));
+  st.cols[colIdx].forEach((codes,i)=>col.appendChild(makeBanda(codes,labelFn(i),()=>openModal(colIdx,i,null),()=>askDelete(colIdx,i))));
+  col.appendChild(makeAddBtn(()=>{st.cols[colIdx].push([]);saveState();renderBodega();}));
+  return col;
+}
+
+// Mapa con layout de flujo (no posición absoluta para columnas verticales)
+function makeMapBase(entranceStyle){
+  const map=document.createElement('div');map.className='bodega-map';
+  map.style.padding='10px';
+  if(entranceStyle){const ent=document.createElement('div');ent.className='entrada';ent.style.cssText=entranceStyle;map.appendChild(ent);}
+  return map;
+}
+
+function renderB5(container){
+  const map=makeMapBase('top:-3px;left:35%;width:30%;height:5px;');
+  const st=state.b5;
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;';
+  grid.appendChild(makeCol(st,0,i=>`B${i+1}`));
+  grid.appendChild(makeCol(st,1,i=>`B${i+1}`));
+  map.appendChild(grid);container.appendChild(map);
+}
+
+function renderB6(container){
+  const map=makeMapBase('top:-3px;left:35%;width:30%;height:5px;');
+  const st=state.b6;
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;';
+  grid.appendChild(makeCol(st,0,i=>`B${i+1}`));
+  grid.appendChild(makeCol(st,1,i=>`B${i+1}`));
+  map.appendChild(grid);container.appendChild(map);
+}
+
+function renderB7(container){
+  const map=makeMapBase('top:-3px;left:35%;width:30%;height:5px;');
+  const st=state.b7;
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;';
+  grid.appendChild(makeCol(st,0,i=>`B${i+1}`));
+  grid.appendChild(makeCol(st,1,i=>`B${i+1}`));
+  map.appendChild(grid);
+  // Materiales de prueba al final
+  const fx=document.createElement('div');fx.className='map-fixed';fx.style.cssText='margin-top:10px;padding:8px;';
+  fx.innerHTML='<div class="map-fixed-title">Materiales de prueba</div>';
+  const codes=st.fixedBoxes.matprueba||[];
+  if(codes.length===0)fx.innerHTML+='<div style="font-size:10px;color:#555;font-style:italic;">vacío</div>';
+  else{const{pallets}=calcTotals(codes);codes.forEach(c=>{fx.innerHTML+=`<div style="font-size:10px;display:flex;justify-content:space-between;"><span style="color:var(--txt2);">${c.code}</span><span>${qtyDisplay(c)}</span></div>`;});if(pallets>0)fx.innerHTML+=`<div style="font-size:9px;color:var(--txt2);">${fmtNum(pallets)}p</div>`;}
+  fx.onclick=()=>openModal(null,null,'matprueba');
+  map.appendChild(fx);container.appendChild(map);
+}
+
+function renderB2(container){
+  const map=makeMapBase('left:-3px;top:30%;width:5px;height:20%;');
+  const st=state.b2;
+
+  // Helper to render a fixed box
+  function makeFixedBox(key,title,colorClass){
+    const codes=st.fixedBoxes[key]||[];
+    const div=document.createElement('div');
+    div.className='map-fixed'+(colorClass?' '+colorClass:'');
+    div.style.cssText='padding:8px;height:100%;';
+    let html=`<div class="map-fixed-title">${title}</div>`;
+    if(codes.length===0)html+='<div style="font-size:10px;color:#555;font-style:italic;">vacío</div>';
+    else codes.forEach(c=>{html+=`<div style="font-size:10px;display:flex;justify-content:space-between;gap:4px;"><span style="color:var(--txt2);">${c.code}</span><span>${c.tipo==='kg'?fmtKg(parseDecimal(c.qty))+' kg':c.tipo==='litros'?fmtKg(parseDecimal(c.qty))+' L':c.qty}</span></div>`;});
+    div.innerHTML=html;
+    div.onclick=()=>openModal(null,null,key);
+    return div;
+  }
+
+  // ── MAIN LAYOUT: top section + bottom alérgenos ──
+  const mainWrap=document.createElement('div');
+  mainWrap.style.cssText='display:flex;flex-direction:column;gap:8px;padding:8px;';
+
+  // ── TOP SECTION: left column + right column ──
+  const topSection=document.createElement('div');
+  topSection.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;';
+
+  // LEFT COLUMN: Ropa (tall) + Bandas (expandable)
+  const leftCol=document.createElement('div');
+  leftCol.style.cssText='display:flex;flex-direction:column;gap:6px;';
+
+  // Ropa
+  const ropaBox=makeFixedBox('ropa','Ropa');
+  ropaBox.style.minHeight='60px';
+  leftCol.appendChild(ropaBox);
+
+  // Bandas column (expandable, labeled Bandas)
+  const bandasWrap=document.createElement('div');
+  bandasWrap.style.cssText='display:flex;flex-direction:column;gap:4px;';
+  const bandasTitle=document.createElement('div');
+  bandasTitle.style.cssText='font-size:10px;color:var(--txt3);padding:2px 0 0 2px;';
+  bandasTitle.textContent='Bandas';
+  bandasWrap.appendChild(bandasTitle);
+  bandasWrap.appendChild(makeAddBtn(()=>{st.cols[0].unshift([]);saveState();renderBodega();}));
+  st.cols[0].forEach((codes,i)=>bandasWrap.appendChild(makeBanda(codes,`B${i+1}`,()=>openModal(0,i,null),()=>askDelete(0,i))));
+  bandasWrap.appendChild(makeAddBtn(()=>{st.cols[0].push([]);saveState();renderBodega();}));
+  leftCol.appendChild(bandasWrap);
+
+  // RIGHT COLUMN: Pasillo 1, 2, 3 + Cuadro 1, 2
+  const rightCol=document.createElement('div');
+  rightCol.style.cssText='display:flex;flex-direction:column;gap:6px;';
+
+  ['pasillo1','pasillo2','pasillo3'].forEach((key,i)=>{
+    const b=makeFixedBox(key,`Pasillo ${i+1}`,'pasillo');
+    b.style.minHeight='44px';
+    rightCol.appendChild(b);
+  });
+
+  // Separator gap
+  const sep=document.createElement('div');sep.style.height='4px';
+  rightCol.appendChild(sep);
+
+  ['cuadro1','cuadro2'].forEach((key,i)=>{
+    const b=makeFixedBox(key,`Cuadro ${i+1}`);
+    b.style.minHeight='52px';
+    rightCol.appendChild(b);
+  });
+
+  topSection.appendChild(leftCol);
+  topSection.appendChild(rightCol);
+  mainWrap.appendChild(topSection);
+
+  // ── BOTTOM: Zona Alérgenos (full width) ──
+  const alergenosBox=makeFixedBox('alérgenos','Zona Alérgenos');
+  alergenosBox.style.cssText+='border:1.5px solid #7c3aed;background:#1e1a2e;min-height:60px;';
+  const alergenosTitle=alergenosBox.querySelector('.map-fixed-title');
+  if(alergenosTitle)alergenosTitle.style.color='#a78bfa';
+  mainWrap.appendChild(alergenosBox);
+
+  map.appendChild(mainWrap);
+  container.appendChild(map);
+}
+
+function renderB3(container){
+  const map=makeMapBase('bottom:-3px;left:35%;width:30%;height:5px;');
+  const st=state.b3;
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;';
+  for(let c=0;c<4;c++) grid.appendChild(makeCol(st,c,i=>`B${i+1}`));
+  map.appendChild(grid);container.appendChild(map);
+}
+
+function renderBA(container){
+  const map=makeMapBase('top:-3px;left:35%;width:30%;height:5px;');
+  const st=state.bA;
+  // Pasillo arriba centro
+  const psWrap=document.createElement('div');psWrap.style.cssText='display:flex;justify-content:center;margin-bottom:10px;margin-top:4px;';
+  const ps=document.createElement('div');ps.className='map-fixed pasillo';ps.style.cssText='padding:8px;min-width:100px;text-align:center;';
+  ps.innerHTML='<div class="map-fixed-title">Pasillo</div>';
+  const pc=st.fixedBoxes.pasillo||[];
+  if(pc.length===0)ps.innerHTML+='<div style="font-size:10px;color:#555;font-style:italic;">vacío</div>';
+  else{const{pallets}=calcTotals(pc);pc.forEach(c=>{ps.innerHTML+=`<div style="font-size:10px;"><span style="color:#e8956d;">${c.code}</span> ${qtyDisplay(c)}</div>`;});if(pallets>0)ps.innerHTML+=`<div style="font-size:9px;color:#e8956d;">${fmtNum(pallets)}p</div>`;}
+  ps.onclick=()=>openModal(null,null,'pasillo');
+  psWrap.appendChild(ps);map.appendChild(psWrap);
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+  grid.appendChild(makeCol(st,0,i=>`B${i+1}`));
+  grid.appendChild(makeCol(st,1,i=>`B${i+1}`));
+  map.appendChild(grid);container.appendChild(map);
+}
+
+function renderBB(container){
+  const map=makeMapBase('top:15%;right:-3px;width:5px;height:12%;');
+  const st=state.bB;
+
+  // Fila superior horizontal
+  const topRow=document.createElement('div');
+  topRow.style.cssText='display:flex;flex-direction:row;gap:4px;align-items:stretch;margin-bottom:10px;margin-top:4px;overflow-x:auto;padding-bottom:2px;';
+  topRow.appendChild(makeAddBtnH(()=>{st.cols[2].unshift([]);saveState();renderBodega();}));
+  st.cols[2].forEach((codes,i)=>topRow.appendChild(makeBandaH(codes,`T${i+1}`,()=>openModal(2,i,null),()=>askDelete(2,i))));
+  topRow.appendChild(makeAddBtnH(()=>{st.cols[2].push([]);saveState();renderBodega();}));
+  map.appendChild(topRow);
+
+  // Pasillo 1 izquierda
+  const ps1=document.createElement('div');ps1.className='map-fixed pasillo';ps1.style.cssText='padding:8px;margin-bottom:10px;max-width:50%;';
+  ps1.innerHTML='<div class="map-fixed-title">Pasillo 1</div>';
+  const p1c=st.fixedBoxes.pasillo1||[];
+  if(p1c.length===0)ps1.innerHTML+='<div style="font-size:10px;color:#555;font-style:italic;">vacío</div>';
+  else p1c.forEach(c=>{ps1.innerHTML+=`<div style="font-size:10px;color:#e8956d;">${c.code} ${qtyDisplay(c)}</div>`;});
+  ps1.onclick=()=>openModal(null,null,'pasillo1');
+  map.appendChild(ps1);
+
+  // 2 columnas + pasillo 2 en medio
+  const midGrid=document.createElement('div');
+  midGrid.style.cssText='display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:start;';
+  midGrid.appendChild(makeCol(st,0,i=>`L${i+1}`));
+  const ps2=document.createElement('div');ps2.className='map-fixed pasillo';ps2.style.cssText='padding:8px;min-width:70px;margin-top:40px;';
+  ps2.innerHTML='<div class="map-fixed-title">Pasillo 2</div>';
+  const p2c=st.fixedBoxes.pasillo2||[];
+  if(p2c.length===0)ps2.innerHTML+='<div style="font-size:10px;color:#555;font-style:italic;">vacío</div>';
+  else p2c.forEach(c=>{ps2.innerHTML+=`<div style="font-size:10px;color:#e8956d;">${c.code} ${qtyDisplay(c)}</div>`;});
+  ps2.onclick=()=>openModal(null,null,'pasillo2');
+  midGrid.appendChild(ps2);
+  midGrid.appendChild(makeCol(st,1,i=>`R${i+1}`));
+  map.appendChild(midGrid);
+  container.appendChild(map);
+}
+
+const bodegaRenderers={b5:renderB5,b6:renderB6,b7:renderB7,b2:renderB2,b3:renderB3,bA:renderBA,bB:renderBB};
+
+function renderBodega(){
+  const container=document.getElementById('bodega-content');container.innerHTML='';
+  const wrap=document.createElement('div');wrap.className='bodega-map-wrap';
+  bodegaRenderers[currentBodega](wrap);container.appendChild(wrap);
+}
+
+function askDelete(colIdx,bandaIdx){pendingDelete={colIdx,bandaIdx};document.getElementById('confirm-overlay').classList.add('open');}
+function closeConfirm(){document.getElementById('confirm-overlay').classList.remove('open');pendingDelete=null;}
+function confirmDelete(){if(!pendingDelete)return;state[currentBodega].cols[pendingDelete.colIdx].splice(pendingDelete.bandaIdx,1);saveState();closeConfirm();renderBodega();}
+
+function openModal(colIdx,bandaIdx,fixedId){
+  editing={colIdx,bandaIdx,fixedId};
+  let title=fixedId?({matprueba:'Materiales de prueba',ropa:'Ropa',pasillo:'Pasillo',pasillo1:'Pasillo 1',pasillo2:'Pasillo 2'}[fixedId]||fixedId):`Col ${colIdx+1} — Banda ${bandaIdx+1}`;
+  document.getElementById('modal-title').textContent=title;
+  currentTipo='unidades';
+  document.querySelectorAll('.tipo-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  updateQtyLabel();
+  document.getElementById('inp-code').value='';document.getElementById('inp-qty').value='';document.getElementById('inp-lote').value='';
+  renderCodeList();document.getElementById('modal-overlay').classList.add('open');
+}
+function getCurrentCodes(){
+  const{colIdx,bandaIdx,fixedId}=editing;const bid=currentBodega;
+  if(fixedId)return state[bid].fixedBoxes[fixedId];
+  return state[bid].cols[colIdx][bandaIdx];
+}
+function setTipo(tipo,btn){
+  currentTipo=tipo;document.querySelectorAll('.tipo-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');updateQtyLabel();
+  document.getElementById('inp-qty').value='';
+  const ph={unidades:'Ej: 20x750 o 750',kg:'Ej: 506,20',litros:'Ej: 1000,5'};
+  document.getElementById('inp-qty').placeholder=ph[tipo]||'';
+}
+function updateQtyLabel(){const lb={unidades:'Pallets × unidades',kg:'Kilogramos',litros:'Litros'};document.getElementById('qty-label').textContent=lb[currentTipo]||'Cantidad';}
+function renderCodeList(){
+  const codes=getCurrentCodes()||[];const el=document.getElementById('code-list');
+  if(codes.length===0){el.innerHTML='<div style="font-size:12px;color:#6b7280;padding:4px 0;">Sin códigos aún.</div>';return;}
+  el.innerHTML=codes.map((c,i)=>`<div class="code-row"><span class="cr-code">${c.code}${c.lote?'<span style="font-size:10px;color:var(--txt3);margin-left:4px;">L:'+c.lote+'</span>':''}</span><span class="cr-qty">${c.tipo==='kg'?fmtKg(parseDecimal(c.qty))+' kg':c.tipo==='litros'?fmtKg(parseDecimal(c.qty))+' L':c.qty}</span><button class="cr-del" onclick="removeCode(${i})">&times;</button></div>`).join('');
+}
+function removeCode(i){const codes=getCurrentCodes();codes.splice(i,1);saveState();renderCodeList();renderBodega();}
+function addAndSave(){
+  const code=document.getElementById('inp-code').value.trim();const qty=document.getElementById('inp-qty').value.trim();
+  if(!code||!qty)return;
+  const lote=document.getElementById('inp-lote').value.trim();
+  getCurrentCodes().push({code,qty,tipo:currentTipo,lote});saveState();
+  document.getElementById('inp-code').value='';document.getElementById('inp-qty').value='';document.getElementById('inp-lote').value='';
+  document.getElementById('inp-code').focus();renderCodeList();renderBodega();
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');editing=null;}
+
+function buildTotalsWithLotes(allCodes){
+  // totals[code] = { pallets, unidades, kg, litros, lotes: { loteKey: {pallets,unidades,kg,litros} } }
+  const totals={};
+  allCodes.forEach(c=>{
+    if(!totals[c.code])totals[c.code]={pallets:0,unidades:0,kg:0,litros:0,lotes:{}};
+    const t=calcTotals([c]);
+    totals[c.code].pallets+=t.pallets;totals[c.code].unidades+=t.unidades;totals[c.code].kg+=t.kg;totals[c.code].litros+=t.litros;
+    if(c.lote){
+      const lk=c.lote;
+      if(!totals[c.code].lotes[lk])totals[c.code].lotes[lk]={pallets:0,unidades:0,kg:0,litros:0};
+      totals[c.code].lotes[lk].pallets+=t.pallets;totals[c.code].lotes[lk].unidades+=t.unidades;
+      totals[c.code].lotes[lk].kg+=t.kg;totals[c.code].lotes[lk].litros+=t.litros;
+    }
+  });
+  return totals;
+}
+function fmtTotVal(t){let s='';if(t.pallets>0)s+=`${fmtNum(t.pallets)}p `;if(t.unidades>0)s+=`${fmtNum(t.unidades)}u `;if(t.kg>0)s+=`${fmtKg(t.kg)}kg `;if(t.litros>0)s+=`${fmtKg(t.litros)}L`;return s.trim()||'—';}
+function renderDetalleHTML(totals){
+  const codes=Object.keys(totals);
+  if(codes.length===0)return'<div class="empty-state">Sin códigos registrados.</div>';
+  return codes.map(code=>{
+    const t=totals[code];
+    const loteKeys=Object.keys(t.lotes);
+    let vals=`<span style="font-weight:500;">${fmtTotVal(t)}</span>`;
+    if(loteKeys.length>0){
+      vals+=loteKeys.map(lk=>`<span style="color:var(--txt3);font-size:11px;">Lote ${lk}: ${fmtTotVal(t.lotes[lk])}</span>`).join('');
+    }
+    return`<div class="detalle-item" style="align-items:flex-start;"><span class="dc">${code}</span><div class="dv" style="display:flex;flex-direction:column;gap:2px;text-align:right;">${vals}</div></div>`;
+  }).join('');
+}
+function openDetalle(){
+  const bid=currentBodega;
+  const allCodes=[];
+  const gather=(cs)=>(cs||[]).forEach(c=>allCodes.push(c));
+  Object.values(state[bid].fixedBoxes).forEach(gather);state[bid].cols.forEach(col=>col.forEach(gather));
+  const totals=buildTotalsWithLotes(allCodes);
+  document.getElementById('detalle-title').textContent=bodegaNames[bid]+' — Detalle';
+  document.getElementById('detalle-content').innerHTML=renderDetalleHTML(totals);
+  document.getElementById('detalle-overlay').classList.add('open');
+}
+function closeDetalle(){document.getElementById('detalle-overlay').classList.remove('open');}
+
+function getGroupStats(gid){
+  const g=grupos.find(x=>x.id===gid);let pallets=0;const codes=new Set();
+  g.bodegas.forEach(bid=>{
+    const addC=(cs)=>(cs||[]).forEach(c=>{codes.add(c.code);const t=calcTotals([c]);pallets+=t.pallets;});
+    Object.values(state[bid].fixedBoxes).forEach(addC);state[bid].cols.forEach(col=>col.forEach(addC));
+  });
+  return{pallets,codes:codes.size};
+}
+function renderInicio(){
+  document.querySelectorAll('.bnav-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  const el=document.getElementById('group-list');el.innerHTML='';
+  grupos.forEach(g=>{
+    const s=getGroupStats(g.id);const card=document.createElement('div');card.className='group-card';
+    card.innerHTML=`<h2><i class="ti ${g.icon}" style="font-size:16px;color:var(--accent2);"></i>${g.name}</h2><p>${g.bodegas.map(b=>bodegaNames[b]).join(', ')}</p><div class="group-stats"><div class="gstat"><div class="gl">Códigos</div><div class="gv">${s.codes}</div></div><div class="gstat"><div class="gl">Pallets</div><div class="gv">${fmtNum(s.pallets)}</div></div></div>`;
+    card.onclick=()=>goGrupo(g.id);el.appendChild(card);
+  });
+}
+function renderGrupo(gid){
+  const g=grupos.find(x=>x.id===gid);document.getElementById('grupo-title').textContent=g.name;
+  const el=document.getElementById('bodega-list');el.innerHTML='';
+  g.bodegas.forEach(bid=>{
+    let totalCodes=0;
+    Object.values(state[bid].fixedBoxes).forEach(cs=>totalCodes+=(cs||[]).length);
+    state[bid].cols.forEach(col=>col.forEach(cs=>totalCodes+=(cs||[]).length));
+    const item=document.createElement('div');item.className='bodega-item';
+    item.innerHTML=`<div><h3>${bodegaNames[bid]}</h3><p>${totalCodes} código${totalCodes!==1?'s':''} registrados</p></div><i class="ti ti-chevron-right" style="font-size:18px;color:var(--txt3);"></i>`;
+    item.onclick=()=>goBodega(bid);el.appendChild(item);
+  });
+}
+function renderTotales(){
+  const q=(document.getElementById('total-search').value||'').toLowerCase();
+  const allCodes=[];
+  grupos.forEach(g=>{
+    if(activeFilter!=='all'&&activeFilter!==g.id)return;
+    g.bodegas.forEach(bid=>{
+      const gather=(cs)=>(cs||[]).forEach(c=>allCodes.push(c));
+      Object.values(state[bid].fixedBoxes).forEach(gather);state[bid].cols.forEach(col=>col.forEach(gather));
+    });
+  });
+  const totals=buildTotalsWithLotes(allCodes);
+  const codes=Object.keys(totals).filter(c=>c.toLowerCase().includes(q));
+  const el=document.getElementById('totales-list');
+  if(codes.length===0){el.innerHTML='<div class="empty-state"><i class="ti ti-mood-empty" style="font-size:32px;display:block;margin-bottom:8px;"></i>Sin datos aún.</div>';return;}
+  el.innerHTML=codes.map(code=>{
+    const t=totals[code];
+    const loteKeys=Object.keys(t.lotes);
+    let vals=`<span style="font-weight:500;">${fmtTotVal(t)}</span>`;
+    if(loteKeys.length>0){
+      vals+=loteKeys.map(lk=>`<span style="color:var(--txt3);font-size:11px;">Lote ${lk}: ${fmtTotVal(t.lotes[lk])}</span>`).join('');
+    }
+    return`<div class="total-row" style="align-items:flex-start;"><span class="tcode">${code}</span><div class="tvals" style="display:flex;flex-direction:column;gap:2px;text-align:right;">${vals}</div></div>`;
+  }).join('');
+}
+function renderFilters(){
+  const el=document.getElementById('total-filters');
+  const all=[{id:'all',name:'Todos'},...grupos.map(g=>({id:g.id,name:g.name.replace('Bodegas ','')}))];
+  el.innerHTML=all.map(f=>`<button class="filter-btn${activeFilter===f.id?' active':''}" onclick="setFilter('${f.id}')">${f.name}</button>`).join('');
+}
+function setFilter(id){activeFilter=id;renderFilters();renderTotales();}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');}
+function goInicio(){renderInicio();showScreen('inicio');}
+function goGrupo(gid){currentGroup=gid;renderGrupo(gid);showScreen('grupo');}
+function goBodega(bid){currentBodega=bid;document.getElementById('bodega-title').textContent=bodegaNames[bid];renderBodega();showScreen('bodega');}
+function goTotales(){document.querySelectorAll('.bnav-btn').forEach((b,i)=>b.classList.toggle('active',i===1));renderFilters();renderTotales();showScreen('totales');}
+
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}
+goInicio();
+</script>
+</body>
+</html>
